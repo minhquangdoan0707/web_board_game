@@ -1,0 +1,18 @@
+{
+  "name": "Board Game Hub",
+  "short_name": "BoardGame",
+  "description": "Web tổng hợp board game chơi LAN trên điện thoại — Sâm Lốc chuẩn miền Bắc",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#4f090f",
+  "theme_color": "#4f090f",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
