@@ -15,7 +15,8 @@
     "build": "npm run build -w shared && npm run build -w client && npm run build -w server",
     "start": "node server/dist/index.js",
     "test": "vitest run",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
