@@ -1,16 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
-      <stop offset="0%" stop-color="#a81824"/>
-      <stop offset="100%" stop-color="#4a070d"/>
-    </radialGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffe97d"/>
-      <stop offset="100%" stop-color="#cf7904"/>
+    <linearGradient id="tileBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#182235"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </linearGradient>
+    <linearGradient id="amberAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="skyAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="40" fill="url(#bg)"/>
-  <rect x="10" y="10" width="172" height="172" rx="32" fill="none" stroke="url(#gold)" stroke-width="5"/>
-  <rect x="52" y="34" width="88" height="124" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
-  <path d="M96 64 C84 82 68 92 68 106 C68 116 76 123 85 123 C89 123 93 121 95 118 L92 134 H100 L97 118 C99 121 103 123 107 123 C116 123 124 116 124 106 C124 92 108 82 96 64 Z" fill="#dc1f2b"/>
+  <rect width="192" height="192" rx="42" fill="url(#tileBg)"/>
+  <rect x="6" y="6" width="180" height="180" rx="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3"/>
+  <!-- Stylized tilted playing card -->
+  <rect x="52" y="42" width="76" height="106" rx="14" transform="rotate(-12 90 95)" fill="#1e293b" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Foreground crisp card -->
+  <rect x="68" y="46" width="76" height="106" rx="14" fill="#f8fafc"/>
+  <!-- Geometric diamond/gem emblem -->
+  <polygon points="106,74 128,99 106,124 84,99" fill="url(#amberAccent)"/>
+  <!-- Secondary facet gem dot -->
+  <circle cx="52" cy="138" r="14" fill="url(#skyAccent)"/>
 </svg>

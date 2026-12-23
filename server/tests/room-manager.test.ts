@@ -9,6 +9,7 @@ const mockEngine: GameEngine<{ secretByPlayer: Record<string, string>; turn: num
     description: 'Game test',
     minPlayers: 2,
     maxPlayers: 4,
+    supportsBetting: true,
   },
   createInitialState(players) {
     const secretByPlayer: Record<string, string> = {};
@@ -242,5 +243,40 @@ describe('RoomManager', () => {
       expect(reset.room.roundNumber).toBe(0);
     }
     expect(manager.removeBot(code, host.session.playerId, bot.id).ok).toBe(true);
+  });
+
+  it('lưu avatar preset/base64 hợp lệ và loại bỏ avatar không an toàn hoặc quá lớn', () => {
+    const manager = createManager();
+    const okPreset = manager.createRoom({ nickname: 'Minh', avatar: 'preset:dragon' });
+    expect(okPreset.ok).toBe(true);
+    if (!okPreset.ok) return;
+    expect(okPreset.room.players[0].avatar).toBe('preset:dragon');
+
+    const safeImg = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+    const okImg = manager.joinRoom({ roomCode: okPreset.room.code, nickname: 'An', avatar: safeImg });
+    expect(okImg.ok).toBe(true);
+    if (okImg.ok) {
+      expect(okImg.room.players.find((p) => p.nickname === 'An')?.avatar).toBe(safeImg);
+    }
+
+    const badSvg = manager.joinRoom({
+      roomCode: okPreset.room.code,
+      nickname: 'Bad',
+      avatar: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+    });
+    expect(badSvg.ok).toBe(true);
+    if (badSvg.ok) {
+      expect(badSvg.room.players.find((p) => p.nickname === 'Bad')?.avatar).toBeUndefined();
+    }
+
+    const tooBig = manager.joinRoom({
+      roomCode: okPreset.room.code,
+      nickname: 'Big',
+      avatar: `data:image/jpeg;base64,${'A'.repeat(50_000)}`,
+    });
+    expect(tooBig.ok).toBe(true);
+    if (tooBig.ok) {
+      expect(tooBig.room.players.find((p) => p.nickname === 'Big')?.avatar).toBeUndefined();
+    }
   });
 });

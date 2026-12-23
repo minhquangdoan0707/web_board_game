@@ -1,8 +1,12 @@
 import type { Server, Socket } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@boardgame/shared';
 import type { RoomManager } from '../rooms/room-manager.js';
+import { chooseBangBotAction } from '../games/bang/bot.js';
+import { getBangActorId, type BangState } from '../games/bang/engine.js';
 import { chooseBotAction } from '../games/sam-loc/bot.js';
 import type { SamLocState } from '../games/sam-loc/engine.js';
+import { chooseSplendorBotAction } from '../games/splendor/bot.js';
+import type { SplendorState } from '../games/splendor/engine.js';
 
 type TypedIO = Server<ClientToServerEvents, ServerToClientEvents>;
 type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -39,7 +43,121 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
   function scheduleRoomAutomation(roomCode: string): void {
     clearRoomTimer(roomCode);
     const room = roomManager.getRoomPublicState(roomCode);
-    if (!room || room.phase !== 'playing' || room.settings.gameId !== 'sam-loc') return;
+    if (!room || room.phase !== 'playing') return;
+
+    if (room.settings.gameId === 'bang') {
+      const bangState = roomManager.getRawGameState(roomCode) as BangState | null;
+      if (!bangState || bangState.phase === 'finished') return;
+
+      if (bangState.phase === 'character_select') {
+        const pendingBotId = bangState.seatOrder.find(
+          (id) => bangState.players[id].info.isBot && !bangState.chosenCharacters?.[id],
+        );
+        if (pendingBotId) {
+          const timer = setTimeout(() => {
+            roomTimers.delete(roomCode);
+            const latest = roomManager.getRawGameState(roomCode) as BangState | null;
+            if (!latest || latest.phase !== 'character_select') return;
+            if (latest.chosenCharacters?.[pendingBotId]) {
+              scheduleRoomAutomation(roomCode);
+              return;
+            }
+            const botAction = chooseBangBotAction(latest, pendingBotId);
+            if (!botAction) return;
+            const outcome = roomManager.applyGameAction(roomCode, pendingBotId, botAction);
+            if (!outcome.error) {
+              io.to(roomCode).emit('room:state', outcome.room);
+              emitGameViews(roomCode);
+              scheduleRoomAutomation(roomCode);
+            }
+          }, 350);
+          roomTimers.set(roomCode, timer);
+          return;
+        }
+        if (bangState.characterSelectDeadline) {
+          const waitMs = Math.max(0, bangState.characterSelectDeadline - Date.now());
+          const timer = setTimeout(() => {
+            roomTimers.delete(roomCode);
+            const latest = roomManager.getRawGameState(roomCode) as BangState | null;
+            if (!latest || latest.phase !== 'character_select') return;
+            const outcome = roomManager.applyGameAction(roomCode, 'system', { type: 'timeout' });
+            if (!outcome.error) {
+              io.to(roomCode).emit('room:state', outcome.room);
+              emitGameViews(roomCode);
+              scheduleRoomAutomation(roomCode);
+            }
+          }, waitMs);
+          roomTimers.set(roomCode, timer);
+        }
+        return;
+      }
+
+      const actorId = getBangActorId(bangState);
+      if (!actorId) return;
+      const actor = bangState.players[actorId];
+      if (actor?.info.isBot) {
+        const delayMs = bangState.pending ? 450 : 800;
+        const timer = setTimeout(() => {
+          roomTimers.delete(roomCode);
+          const latest = roomManager.getRawGameState(roomCode) as BangState | null;
+          if (!latest || latest.phase === 'finished') return;
+          if (getBangActorId(latest) !== actorId) return;
+          const botAction = chooseBangBotAction(latest, actorId);
+          if (!botAction) return;
+          const outcome = roomManager.applyGameAction(roomCode, actorId, botAction);
+          if (!outcome.error) {
+            io.to(roomCode).emit('room:state', outcome.room);
+            emitGameViews(roomCode);
+            scheduleRoomAutomation(roomCode);
+          }
+        }, delayMs);
+        roomTimers.set(roomCode, timer);
+        return;
+      }
+      if (bangState.pending && 'deadline' in bangState.pending) {
+        const waitMs = Math.max(0, bangState.pending.deadline - Date.now());
+        const timer = setTimeout(() => {
+          roomTimers.delete(roomCode);
+          const latest = roomManager.getRawGameState(roomCode) as BangState | null;
+          if (!latest || latest.phase === 'finished' || !latest.pending) return;
+          if (!('deadline' in latest.pending)) return;
+          const outcome = roomManager.applyGameAction(roomCode, 'system', { type: 'timeout' });
+          if (!outcome.error) {
+            io.to(roomCode).emit('room:state', outcome.room);
+            emitGameViews(roomCode);
+            scheduleRoomAutomation(roomCode);
+          }
+        }, waitMs);
+        roomTimers.set(roomCode, timer);
+      }
+      return;
+    }
+
+    if (room.settings.gameId === 'splendor') {
+      const spState = roomManager.getRawGameState(roomCode) as SplendorState | null;
+      if (!spState || spState.phase === 'finished') return;
+      const activeId = spState.seatOrder[spState.currentTurnIndex];
+      const activePlayer = spState.players[activeId];
+      if (activePlayer?.info.isBot) {
+        const timer = setTimeout(() => {
+          roomTimers.delete(roomCode);
+          const latest = roomManager.getRawGameState(roomCode) as SplendorState | null;
+          if (!latest || latest.phase === 'finished') return;
+          const botAction = chooseSplendorBotAction(latest, activeId);
+          if (!botAction) return;
+          const outcome = roomManager.applyGameAction(roomCode, activeId, botAction);
+          if (!outcome.error) {
+            io.to(roomCode).emit('room:state', outcome.room);
+            emitGameViews(roomCode);
+            scheduleRoomAutomation(roomCode);
+          }
+        }, 850);
+        roomTimers.set(roomCode, timer);
+      }
+      return;
+    }
+
+    if (room.settings.gameId !== 'sam-loc') return;
 
     const rawState = roomManager.getRawGameState(roomCode) as SamLocState | null;
     if (!rawState || rawState.phase === 'finished') return;
@@ -124,6 +242,7 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       try {
         const res = roomManager.createRoom({
           nickname: payload?.nickname,
+          avatar: payload?.avatar,
           gameId: payload?.gameId,
           betMultiplier: payload?.betMultiplier,
         });
@@ -144,6 +263,7 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
         const res = roomManager.joinRoom({
           roomCode: payload?.roomCode,
           nickname: payload?.nickname,
+          avatar: payload?.avatar,
         });
         if (!res.ok) {
           ack({ ok: false, error: res.error });

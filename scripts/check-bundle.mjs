@@ -23,6 +23,8 @@ if (!fs.existsSync(ASSETS_DIR)) {
 const assetFiles = fs.readdirSync(ASSETS_DIR);
 const mainJs = assetFiles.find((f) => /^index-.*\.js$/.test(f));
 const samLocJs = assetFiles.find((f) => /^sam-loc-.*\.js$/.test(f));
+const splendorJs = assetFiles.find((f) => /^splendor-.*\.js$/.test(f));
+const bangJs = assetFiles.find((f) => /^bang-.*\.js$/.test(f));
 
 console.log('=== Bundle & Asset Optimization Gate ===');
 
@@ -39,25 +41,47 @@ if (!mainJs) {
   if (!ok) failed = true;
 }
 
-if (!samLocJs) {
-  console.error('FAIL: Game chunk "sam-loc-*.js" missing — lazy loading may be broken.');
-  failed = true;
-} else {
-  const raw = fs.readFileSync(path.join(ASSETS_DIR, samLocJs));
-  const gzipSize = gzipSync(raw).length;
-  console.log(`PASS Lazy Game Chunk (${samLocJs}): ${formatKb(gzipSize)} gzip`);
+for (const [label, file] of [
+  ['sam-loc', samLocJs],
+  ['splendor', splendorJs],
+  ['bang', bangJs],
+]) {
+  if (!file) {
+    console.error(`FAIL: Game chunk "${label}-*.js" missing — lazy loading may be broken.`);
+    failed = true;
+  } else {
+    const raw = fs.readFileSync(path.join(ASSETS_DIR, file));
+    const gzipSize = gzipSync(raw).length;
+    console.log(`PASS Lazy Game Chunk (${file}): ${formatKb(gzipSize)} gzip`);
+  }
+}
+
+function collectFiles(dir, base = dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFiles(full, base));
+    } else {
+      results.push({ rel: path.relative(base, full).replace(/\\/g, '/'), full });
+    }
+  }
+  return results;
 }
 
 if (fs.existsSync(IMAGES_DIR)) {
-  const images = fs.readdirSync(IMAGES_DIR);
-  for (const file of images) {
-    const size = fs.statSync(path.join(IMAGES_DIR, file)).size;
+  const images = collectFiles(IMAGES_DIR);
+  let totalImageBytes = 0;
+  for (const { rel, full } of images) {
+    const size = fs.statSync(full).size;
+    totalImageBytes += size;
     const ok = size <= MAX_IMAGE_BYTES;
     console.log(
-      `${ok ? 'PASS' : 'FAIL'} Image (${file}): ${formatKb(size)} (budget <= ${formatKb(MAX_IMAGE_BYTES)})`,
+      `${ok ? 'PASS' : 'FAIL'} Image (${rel}): ${formatKb(size)} (budget <= ${formatKb(MAX_IMAGE_BYTES)})`,
     );
     if (!ok) failed = true;
   }
+  console.log(`Total images (${images.length} files): ${formatKb(totalImageBytes)}`);
 }
 
 if (failed) {

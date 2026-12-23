@@ -13,4 +13,6 @@ export interface GameModuleProps {
 
 export const GAME_COMPONENTS: Record<GameId, LazyExoticComponent<ComponentType<GameModuleProps>>> = {
   'sam-loc': lazy(() => import('./sam-loc/index')),
+  splendor: lazy(() => import('./splendor/index')),
+  bang: lazy(() => import('./bang/index')),
 };

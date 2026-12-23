@@ -32,6 +32,7 @@ Nền tảng tổng hợp board game chạy **local qua Wi-Fi/LAN** (không cầ
   - Đầy đủ luật: Ăn trắng (5 loại), Báo Sâm (`12s`) & Đền Sâm trả 100% cho riêng người chặn, Báo 1 & Đền làng, Cấm về 2 (Thối 2), Chặt chồng tính tức thì.
   - Nút **`!`** góc phải xem nhanh luật & bảng điểm tính động theo hệ số cược phòng.
   - Âm thanh hiệu ứng **0 KB** (Web Audio API) + giữ sáng màn hình (**Screen Wake Lock API**).
+- **BANG! bản gốc (4–7 người, Bot AI):** Đủ bộ 80 lá, 16 nhân vật với kỹ năng riêng, vai trò ẩn (Cảnh sát trưởng, Phó cảnh sát, Kẻ cướp, Kẻ phản bội), tự động Thùng gỗ/Lucky Duke/thoát chết bằng Bia và đếm ngược 30 giây phản ứng.
 
 ---
 

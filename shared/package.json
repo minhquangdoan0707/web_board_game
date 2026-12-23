@@ -12,6 +12,14 @@
     "./games/sam-loc": {
       "types": "./dist/games/sam-loc.d.ts",
       "import": "./dist/games/sam-loc.js"
+    },
+    "./games/splendor": {
+      "types": "./dist/games/splendor.d.ts",
+      "import": "./dist/games/splendor.js"
+    },
+    "./games/bang": {
+      "types": "./dist/games/bang.d.ts",
+      "import": "./dist/games/bang.js"
     }
   },
   "scripts": {

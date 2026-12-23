@@ -3,6 +3,7 @@ import {
   DEFAULT_BET_MULTIPLIER,
   assertZeroSum,
   normalizeNickname,
+  sanitizeAvatar,
   validateBetMultiplier,
   type GameEngine,
   type GameId,
@@ -16,11 +17,12 @@ import {
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 4;
-const BOT_NAMES = ['Bot Tí', 'Bot Sửu', 'Bot Dần', 'Bot Mão'] as const;
+const BOT_NAMES = ['Bot Tí', 'Bot Sửu', 'Bot Dần', 'Bot Mão', 'Bot Thìn', 'Bot Tỵ', 'Bot Ngọ'] as const;
 
 interface InternalPlayer {
   id: string;
   nickname: string;
+  avatar?: string;
   reconnectToken: string;
   seatIndex: number;
   connected: boolean;
@@ -83,6 +85,7 @@ export class RoomManager {
     return {
       id: player.id,
       nickname: player.nickname,
+      avatar: player.avatar,
       seatIndex: player.seatIndex,
       connected: player.connected,
       isHost: player.isHost,
@@ -136,11 +139,13 @@ export class RoomManager {
 
   createRoom(input: {
     nickname: string;
+    avatar?: string;
     gameId?: GameId;
     betMultiplier?: number;
   }): { ok: true; session: SessionCredentials; room: RoomPublicState } | { ok: false; error: string } {
     const nick = normalizeNickname(input.nickname);
     if (!nick.ok) return nick;
+    const avatar = sanitizeAvatar(input.avatar);
 
     const gameId: GameId = input.gameId ?? 'sam-loc';
     const engine = this.getEngine(gameId);
@@ -159,6 +164,7 @@ export class RoomManager {
     const host: InternalPlayer = {
       id: playerId,
       nickname: nick.value,
+      avatar,
       reconnectToken,
       seatIndex: 0,
       connected: true,
@@ -186,6 +192,7 @@ export class RoomManager {
         reconnectToken,
         roomCode: code,
         nickname: nick.value,
+        avatar,
       },
       room: this.toPublicState(room),
     };
@@ -194,6 +201,7 @@ export class RoomManager {
   joinRoom(input: {
     roomCode: string;
     nickname: string;
+    avatar?: string;
   }): { ok: true; session: SessionCredentials; room: RoomPublicState } | { ok: false; error: string } {
     const code = typeof input.roomCode === 'string' ? input.roomCode.trim().toUpperCase() : '';
     const room = this.rooms.get(code);
@@ -203,6 +211,7 @@ export class RoomManager {
 
     const nick = normalizeNickname(input.nickname);
     if (!nick.ok) return nick;
+    const avatar = sanitizeAvatar(input.avatar);
 
     const meta = this.getMeta(room.settings.gameId);
     if (room.players.length >= meta.maxPlayers) {
@@ -218,6 +227,7 @@ export class RoomManager {
     const player: InternalPlayer = {
       id: playerId,
       nickname: nick.value,
+      avatar,
       reconnectToken,
       seatIndex: this.nextAvailableSeat(room),
       connected: true,
@@ -237,6 +247,7 @@ export class RoomManager {
         reconnectToken,
         roomCode: code,
         nickname: nick.value,
+        avatar,
       },
       room: this.toPublicState(room),
     };
@@ -271,6 +282,7 @@ export class RoomManager {
         reconnectToken: player.reconnectToken,
         roomCode: code,
         nickname: player.nickname,
+        avatar: player.avatar,
       },
       room: this.toPublicState(room),
       gameView: this.getPlayerGameView(code, player.id),

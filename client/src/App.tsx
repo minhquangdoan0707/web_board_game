@@ -13,7 +13,26 @@ const FALLBACK_GAMES: readonly GameMeta[] = [
     description: 'Bài truyền thống miền Bắc (2–4 người, 10 lá). Đầy đủ Ăn trắng, Báo Sâm, Đền Sâm, Báo 1 & Thối 2.',
     minPlayers: 2,
     maxPlayers: 4,
+    supportsBetting: true,
     coverImage: '/images/sam-loc-cover.webp',
+  },
+  {
+    id: 'splendor',
+    name: 'Splendor',
+    description: 'Board game đá quý Phục Hưng (2–4 người). Đủ 90 thẻ gốc, 10 Quý tộc, giới hạn 10 đá & Bot AI tự chơi.',
+    minPlayers: 2,
+    maxPlayers: 4,
+    supportsBetting: false,
+    coverImage: '/images/splendor-cover.webp',
+  },
+  {
+    id: 'bang',
+    name: 'BANG!',
+    description: 'Đấu súng miền Viễn Tây (4–7 người). Vai trò bí mật, 16 nhân vật, đủ 80 lá gốc & Bot AI tự chơi.',
+    minPlayers: 4,
+    maxPlayers: 7,
+    supportsBetting: false,
+    coverImage: '/images/bang-cover.webp',
   },
 ];
 
@@ -86,12 +105,12 @@ export function App() {
     onReconnectFailed: handleReconnectFailed,
   });
 
-  const handleCreateRoom = (nickname: string, gameId: GameId) => {
+  const handleCreateRoom = (nickname: string, gameId: GameId, avatar: string) => {
     const socket = socketRef.current;
     if (!socket) return;
     setError(null);
     setBusy(true);
-    socket.emit('room:create', { nickname, gameId }, (res) => {
+    socket.emit('room:create', { nickname, gameId, avatar }, (res) => {
       setBusy(false);
       if (!res.ok) {
         setError(res.error);
@@ -103,12 +122,12 @@ export function App() {
     });
   };
 
-  const handleJoinRoom = (roomCode: string, nickname: string) => {
+  const handleJoinRoom = (roomCode: string, nickname: string, avatar: string) => {
     const socket = socketRef.current;
     if (!socket) return;
     setError(null);
     setBusy(true);
-    socket.emit('room:join', { roomCode, nickname }, (res) => {
+    socket.emit('room:join', { roomCode, nickname, avatar }, (res) => {
       setBusy(false);
       if (!res.ok) {
         setError(res.error);
@@ -195,8 +214,23 @@ export function App() {
     });
   };
 
+  useEffect(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) return;
+    if (room?.phase === 'playing') {
+      const gameColors: Record<GameId, string> = {
+        'sam-loc': '#4f090f',
+        splendor: '#25171f',
+        bang: '#1c0d07',
+      };
+      metaTheme.setAttribute('content', gameColors[room.settings.gameId]);
+    } else {
+      metaTheme.setAttribute('content', '#0b0f17');
+    }
+  }, [room?.phase, room?.settings.gameId]);
+
   const banner = reconnecting ? (
-    <div className="fixed inset-x-0 top-0 z-50 bg-amber-500 px-3 py-1.5 text-center text-xs font-semibold text-slate-950">
+    <div className="fixed inset-x-0 top-0 z-50 border-b border-amber-300/30 bg-amber-500 px-3 py-1.5 text-center text-xs font-semibold text-slate-950">
       Đang kết nối lại phòng chơi...
     </div>
   ) : null;
@@ -207,6 +241,7 @@ export function App() {
         {banner}
         <LobbyView
           games={games}
+          lanUrl={lanUrl}
           initialNickname={session?.nickname ?? ''}
           initialRoomCode={initialRoomCode}
           connected={connected}
@@ -222,11 +257,11 @@ export function App() {
   if (room.phase === 'playing') {
     const GameComponent = GAME_COMPONENTS[room.settings.gameId];
     return (
-      <>
+      <div className={`min-h-dvh w-full game-world-${room.settings.gameId}`}>
         {banner}
         <Suspense
           fallback={
-            <main className="flex min-h-dvh items-center justify-center p-6 text-sm text-slate-300">
+            <main className="flex min-h-dvh items-center justify-center p-6 text-sm text-slate-200">
               Đang tải bàn chơi {room.gameMeta.name}...
             </main>
           }
@@ -241,7 +276,7 @@ export function App() {
             onReturnLobby={handleReturnLobby}
           />
         </Suspense>
-      </>
+      </div>
     );
   }
 

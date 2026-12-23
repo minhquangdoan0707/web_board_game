@@ -1,8 +1,12 @@
 import type { GameEngine, GameId, GameMeta } from '@boardgame/shared';
+import { bangEngine } from './bang/index.js';
 import { samLocEngine } from './sam-loc/index.js';
+import { splendorEngine } from './splendor/index.js';
 
 const GAME_REGISTRY = new Map<GameId, GameEngine<any, any, any>>([
   ['sam-loc', samLocEngine],
+  ['splendor', splendorEngine],
+  ['bang', bangEngine],
 ]);
 
 export function getGameEngine(gameId: GameId): GameEngine | undefined {
