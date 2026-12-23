@@ -1,21 +1,93 @@
 @import "tailwindcss";
+@source "../../shared/src";
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    --hub-bg: #0b0f17;
+    --hub-surface: #121824;
+    --hub-surface-elevated: #182030;
+    --hub-border: rgba(255, 255, 255, 0.08);
+    --hub-text: #f1f5f9;
+    --hub-muted: #94a3b8;
+    --hub-accent: #f59e0b;
+    --hub-accent-hover: #fbbf24;
+    font-family: Inter, "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
   html,
   body {
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
-    background-color: #4f090f;
+    background-color: #0b0f17;
     background-image:
-      radial-gradient(ellipse 85% 60% at 50% 45%, #8f121d 0%, #5c0a11 60%, #3d050a 100%),
-      radial-gradient(ellipse 65% 35% at 50% 0%, rgba(255, 204, 84, 0.16), transparent 65%);
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.08), transparent 65%),
+      radial-gradient(ellipse 55% 35% at 85% 0%, rgba(245, 158, 11, 0.06), transparent 60%);
     background-attachment: fixed;
+    color: var(--hub-text);
+    caret-color: var(--hub-accent);
   }
 
   input,
   select,
   textarea {
     font-size: 16px;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b0f17;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.4);
+  }
+}
+
+/* Dedicated per-game viewport worlds preserving each game's authentic aesthetic */
+.game-world-sam-loc {
+  background-color: #4f090f;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 50% 45%, #8f121d 0%, #5c0a11 60%, #3d050a 100%),
+    radial-gradient(ellipse 65% 35% at 50% 0%, rgba(255, 204, 84, 0.16), transparent 65%);
+  background-attachment: fixed;
+}
+
+.game-world-splendor {
+  background-color: #25171f;
+  background-image: none;
+}
+
+.game-world-bang {
+  background-color: #1c0d07;
+  background-image: none;
+}
+
+.font-western {
+  font-family: Rockwell, "Slab Serif", "Courier Prime", Georgia, "Times New Roman", serif;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-motion,
+  .hub-motion * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -24,6 +96,12 @@
   background-color: #ffffff !important;
   background-image: none !important;
   color-scheme: light;
+}
+
+/* Shield literal-color game pieces (gems & chips) from forced-color/auto-dark inversion */
+.no-force-dark {
+  color-scheme: only light;
+  forced-color-adjust: none;
 }
 
 /* Glossy 3D pill buttons matching classic Vietnamese Sâm Lốc Online style */
@@ -78,11 +156,11 @@
     0 2px 4px rgba(0, 0, 0, 0.7);
 }
 
-/* Directional card-throw animations (GPU-composited) */
+/* Pull-from-player directional card-throw animations (GPU-composited) */
 @keyframes card-from-south {
   from {
     opacity: 0;
-    transform: translate3d(0, 62px, 0) scale(0.84);
+    transform: translate3d(0, 150px, 0) scale(1.12);
   }
   to {
     opacity: 1;
@@ -93,93 +171,224 @@
 @keyframes card-from-north {
   from {
     opacity: 0;
-    transform: translate3d(0, -62px, 0) scale(0.84);
+    transform: translate3d(0, -135px, 0) scale(0.45) rotate(-5deg);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
 @keyframes card-from-east {
   from {
     opacity: 0;
-    transform: translate3d(84px, 0, 0) scale(0.84);
+    transform: translate3d(210px, 0, 0) scale(0.45) rotate(7deg);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
 @keyframes card-from-west {
   from {
     opacity: 0;
-    transform: translate3d(-84px, 0, 0) scale(0.84);
+    transform: translate3d(-210px, 0, 0) scale(0.45) rotate(-7deg);
   }
   to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+.animate-card-from-south {
+  animation: card-from-south 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-from-north {
+  animation: card-from-north 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-from-east {
+  animation: card-from-east 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-from-west {
+  animation: card-from-west 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Opponent card-stack recoil when a card is pulled out */
+@keyframes seat-card-pull {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.16) translateY(-2px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-seat-card-pull {
+  animation: seat-card-pull 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Shuffle deck riffle animation */
+@keyframes deck-shuffle-left {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(-28px, -4px, 0) rotate(-10deg);
+  }
+  65% {
+    transform: translate3d(10px, 0, 0) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes deck-shuffle-right {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(28px, -4px, 0) rotate(10deg);
+  }
+  65% {
+    transform: translate3d(-10px, 0, 0) rotate(-4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.animate-shuffle-left {
+  animation: deck-shuffle-left 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shuffle-right {
+  animation: deck-shuffle-right 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Deal cards flying from center deck to each seat */
+@keyframes deal-to-south {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 155px, 0) scale(0.95) rotate(8deg);
+  }
+}
+
+@keyframes deal-to-north {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -140px, 0) scale(0.7) rotate(-8deg);
+  }
+}
+
+@keyframes deal-to-east {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(205px, 0, 0) scale(0.7) rotate(14deg);
+  }
+}
+
+@keyframes deal-to-west {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-205px, 0, 0) scale(0.7) rotate(-14deg);
+  }
+}
+
+.animate-deal-south {
+  animation: deal-to-south 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-deal-north {
+  animation: deal-to-north 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-deal-east {
+  animation: deal-to-east 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-deal-west {
+  animation: deal-to-west 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Player's white hand sweep-in during deal */
+@keyframes deal-hand-card {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -90px, 0) scale(0.72);
+  }
+  100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-.animate-card-from-south {
-  animation: card-from-south 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-deal-hand-card {
+  animation: deal-hand-card 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-card-from-north {
-  animation: card-from-north 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-card-from-east {
-  animation: card-from-east 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-card-from-west {
-  animation: card-from-west 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Vivid "BÁO" (1 card left) alert effects (GPU-composited) */
-@keyframes bao-pulse-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.96);
-  }
-  70% {
+/* Splendor GPU-composited card entry & celebration banners */
+@keyframes splendor-card-enter {
+  from {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(0.92) translate3d(0, 6px, 0);
   }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-
-@keyframes bao-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.55) rotate(-6deg);
-  }
-  20% {
+  to {
     opacity: 1;
-    transform: scale(1.12) rotate(3deg);
+    transform: scale(1) translate3d(0, 0, 0);
   }
-  35% {
-    transform: scale(1) rotate(-2deg);
+}
+
+.animate-splendor-card {
+  animation: splendor-card-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes splendor-banner-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -10px, 0) scale(0.95);
   }
-  50% {
-    transform: scale(1.06) rotate(2deg);
-  }
-  100% {
+  to {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: translate3d(-50%, 0, 0) scale(1);
   }
 }
 
-.animate-bao-ring {
-  animation: bao-pulse-ring 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.animate-bao-pop {
-  animation: bao-pop 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-splendor-banner {
+  animation: splendor-banner-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

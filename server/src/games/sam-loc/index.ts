@@ -14,6 +14,7 @@ export const samLocEngine: GameEngine<SamLocState, SamLocPlayerView, SamLocActio
       'Bài truyền thống miền Bắc (2–4 người, 10 lá). Đầy đủ Ăn trắng, Báo Sâm, Đền Sâm, Báo 1 & Thối 2.',
     minPlayers: 2,
     maxPlayers: 4,
+    supportsBetting: true,
     coverImage: '/images/sam-loc-cover.webp',
   },
   createInitialState(players, settings, previousWinnerId) {

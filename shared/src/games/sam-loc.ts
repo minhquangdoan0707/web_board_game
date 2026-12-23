@@ -64,6 +64,7 @@ export interface RoundResult {
 export interface SamLocOpponentView {
   readonly playerId: string;
   readonly nickname: string;
+  readonly avatar?: string;
   readonly seatIndex: number;
   readonly connected: boolean;
   readonly isBot: boolean;

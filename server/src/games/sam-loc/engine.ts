@@ -622,6 +622,7 @@ export function getSamLocPlayerView(state: SamLocState, playerId: string): SamLo
     return {
       playerId: id,
       nickname: info.nickname,
+      avatar: info.avatar,
       seatIndex: info.seatIndex,
       connected: info.connected,
       isBot: info.isBot,

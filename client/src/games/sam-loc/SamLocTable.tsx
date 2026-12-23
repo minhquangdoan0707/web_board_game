@@ -12,6 +12,7 @@ import {
   type SamLocPlayerView,
   type TrickState,
 } from '@boardgame/shared';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { useFullscreen } from '../../hooks/useFullscreen';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { HandControls } from './HandControls';
@@ -23,6 +24,7 @@ import {
   playBaoAlert,
   playCardTick,
   playChopImpact,
+  playDealSequence,
   playRoundWin,
   setSoundMuted,
 } from './sound';
@@ -53,37 +55,53 @@ const DIRECTION_ARROW: Record<Direction, string> = {
   west: '→',
 };
 
-/* Classic Royal Blue ornate card back; pulses red-gold when player is Báo 1 */
-function CardBackCount({ count, isBaoOne = false }: { count: number; isBaoOne?: boolean }) {
+const DEAL_ANIM_CLASS: Record<Direction, string> = {
+  south: 'animate-deal-south',
+  north: 'animate-deal-north',
+  east: 'animate-deal-east',
+  west: 'animate-deal-west',
+};
+
+/* Classic Royal Blue ornate card back with clean "Báo" label directly on the card when 1 card remains */
+function CardBackCount({
+  count,
+  isBaoOne = false,
+  pullAnimKey,
+}: {
+  count: number;
+  isBaoOne?: boolean;
+  pullAnimKey?: string;
+}) {
   return (
-    <div className="relative shrink-0">
+    <div
+      key={pullAnimKey || 'stack'}
+      className={`relative flex h-12 w-9 shrink-0 items-center justify-center rounded-[5px] border-2 border-white bg-gradient-to-br from-[#4760b3] via-[#2c4087] to-[#1e2c61] shadow-[0_3px_10px_rgba(0,0,0,0.45)] sm:h-14 sm:w-10 ${
+        pullAnimKey ? 'animate-seat-card-pull' : ''
+      }`}
+      title={isBaoOne ? 'Báo (còn 1 lá)' : `Còn ${count} lá`}
+    >
+      <div className="pointer-events-none absolute inset-[3px] rounded-[2px] border border-indigo-200/50 bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.08)_0px,rgba(255,255,255,0.08)_2px,transparent_2px,transparent_5px)]" />
+      <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#1a2654]/90 font-mono text-xs font-black text-white shadow-inner sm:text-sm">
+        {count}
+      </span>
       {isBaoOne && (
-        <span
-          aria-hidden="true"
-          className="animate-bao-ring pointer-events-none absolute -inset-1 rounded-md border-2 border-amber-300 bg-red-500/30"
-        />
-      )}
-      <div
-        className={`relative flex h-12 w-9 items-center justify-center rounded-[5px] border-2 shadow-[0_3px_10px_rgba(0,0,0,0.45)] sm:h-14 sm:w-10 ${
-          isBaoOne
-            ? 'border-amber-300 bg-gradient-to-br from-red-500 via-red-700 to-red-950 shadow-[0_0_16px_rgba(245,158,11,0.75)]'
-            : 'border-white bg-gradient-to-br from-[#4760b3] via-[#2c4087] to-[#1e2c61]'
-        }`}
-        title={`Còn ${count} lá`}
-      >
-        <div
-          className={`pointer-events-none absolute inset-[3px] rounded-[2px] border bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.08)_0px,rgba(255,255,255,0.08)_2px,transparent_2px,transparent_5px)] ${
-            isBaoOne ? 'border-amber-200/70' : 'border-indigo-200/50'
-          }`}
-        />
-        <span
-          className={`relative flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-black text-white shadow-inner sm:text-sm ${
-            isBaoOne ? 'bg-red-950/95 ring-1 ring-amber-300' : 'bg-[#1a2654]/90'
-          }`}
-        >
-          {count}
+        <span className="pointer-events-none absolute inset-x-[-2px] bottom-[-6px] rounded-sm border border-amber-200 bg-red-600 py-[1px] text-center text-[9px] font-black uppercase leading-none text-white shadow">
+          Báo
         </span>
-      </div>
+      )}
+    </div>
+  );
+}
+
+/* Miniature royal-blue card back used inside Shuffle & Deal overlays */
+function MiniBlueCard({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={style}
+      className={`pointer-events-none h-11 w-8 rounded-[4px] border-2 border-white bg-gradient-to-br from-[#4760b3] via-[#2c4087] to-[#1e2c61] shadow-[0_4px_12px_rgba(0,0,0,0.45)] ${className}`}
+    >
+      <div className="m-[2px] h-[calc(100%-4px)] rounded-[2px] border border-indigo-200/55 bg-[repeating-linear-gradient(45deg,rgba(255,255,255,0.1)_0px,rgba(255,255,255,0.1)_2px,transparent_2px,transparent_4px)]" />
     </div>
   );
 }
@@ -119,13 +137,14 @@ function OpponentSeat({
   direction,
   isTurn,
   phase,
+  pullAnimKey,
 }: {
   opp: SamLocOpponentView;
   direction: 'north' | 'east' | 'west';
   isTurn: boolean;
   phase: SamLocPlayerView['phase'];
+  pullAnimKey?: string;
 }) {
-  const initial = opp.nickname.slice(0, 1).toUpperCase();
   const stampText = (() => {
     if (phase === 'bao_sam' && opp.baoSamResponse === 'declined') return 'HỦY BÁO';
     if (opp.isSamDeclarer) return 'BÁO SÂM';
@@ -135,33 +154,20 @@ function OpponentSeat({
 
   const avatarBlock = (
     <div className="relative flex flex-col items-center">
-      {opp.isBaoOne && (
-        <span
-          aria-hidden="true"
-          className="animate-bao-ring pointer-events-none absolute top-0 h-12 w-12 rounded-full border-[3px] border-amber-300 bg-red-500/25 sm:h-14 sm:w-14"
-        />
-      )}
       <div
-        className={`relative flex h-12 w-12 items-center justify-center rounded-full text-base font-black shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition sm:h-14 sm:w-14 ${
-          opp.isBot
-            ? 'bg-gradient-to-b from-sky-200 via-sky-500 to-blue-800 text-white'
-            : 'bg-gradient-to-b from-amber-100 via-amber-400 to-amber-700 text-[#3a1a00]'
-        } ${
-          opp.isBaoOne
-            ? 'ring-[3.5px] ring-red-400 shadow-[0_0_22px_rgba(239,68,68,0.9)]'
-            : isTurn
-              ? 'ring-[3.5px] ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.75)]'
-              : 'ring-2 ring-white/75'
+        className={`relative rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition ${
+          isTurn
+            ? 'ring-[3.5px] ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.75)]'
+            : 'ring-2 ring-white/75'
         }`}
       >
-        {opp.isBot ? 'B' : initial}
-
-        {/* Vivid glowing "BÁO" badge when opponent has 1 card left */}
-        {opp.isBaoOne && (
-          <span className="animate-bao-pop pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-amber-300 bg-gradient-to-b from-red-500 to-red-700 px-2.5 py-0.5 text-[11px] font-black tracking-wider text-white shadow-[0_0_16px_rgba(239,68,68,0.95)]">
-            BÁO!
-          </span>
-        )}
+        <PlayerAvatar
+          nickname={opp.nickname}
+          avatar={opp.avatar}
+          isBot={opp.isBot}
+          className="h-12 w-12 text-base sm:h-14 sm:w-14"
+          emojiClassName="text-2xl sm:text-3xl"
+        />
 
         {/* Classic bold outlined stamp overlaying the avatar */}
         {stampText && (
@@ -183,7 +189,9 @@ function OpponentSeat({
     </div>
   );
 
-  const cardStack = <CardBackCount count={opp.cardCount} isBaoOne={opp.isBaoOne} />;
+  const cardStack = (
+    <CardBackCount count={opp.cardCount} isBaoOne={opp.isBaoOne} pullAnimKey={pullAnimKey} />
+  );
 
   if (direction === 'east') {
     return (
@@ -224,6 +232,29 @@ export function SamLocTable({
   const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(() => isSoundMuted());
   const prevPhaseRef = useRef(view.phase);
+
+  // Shuffle & deal animation once at the start of each new round (~1.05s total)
+  const dealtRoundRef = useRef<number>(-1);
+  const [dealStage, setDealStage] = useState<'idle' | 'shuffling' | 'dealing'>('idle');
+  useEffect(() => {
+    if (view.phase === 'finished') return;
+    if (dealtRoundRef.current === room.roundNumber) return;
+    dealtRoundRef.current = room.roundNumber;
+
+    setDealStage('shuffling');
+    const tDeal = window.setTimeout(() => {
+      setDealStage('dealing');
+      playDealSequence();
+    }, 620);
+    const tDone = window.setTimeout(() => {
+      setDealStage('idle');
+    }, 1750);
+
+    return () => {
+      window.clearTimeout(tDeal);
+      window.clearTimeout(tDone);
+    };
+  }, [room.roundNumber, view.phase]);
 
   const toggleMute = () => {
     setMuted((prev) => {
@@ -419,7 +450,12 @@ export function SamLocTable({
     ? getPlayerDirection(view.currentTrick.ownerId)
     : 'south';
 
-  const myInitial = (me?.nickname ?? 'B').slice(0, 1).toUpperCase();
+  const activeDealDirections: Direction[] = ['south'];
+  if (seats.north) activeDealDirections.push('north');
+  if (seats.east) activeDealDirections.push('east');
+  if (seats.west) activeDealDirections.push('west');
+
+  const isDealingAnim = dealStage === 'dealing';
 
   return (
     <main className="relative mx-auto flex h-dvh w-full max-w-5xl flex-col justify-between overflow-hidden px-2 py-2 sm:px-4 sm:py-3">
@@ -455,6 +491,9 @@ export function SamLocTable({
               direction="north"
               phase={view.phase}
               isTurn={view.phase === 'playing' && view.currentTurnId === seats.north.playerId}
+              pullAnimKey={
+                view.currentTrick?.ownerId === seats.north.playerId ? currentKey : undefined
+              }
             />
           ) : (
             <span className="pt-1 text-xs font-bold uppercase tracking-widest text-amber-200/70">
@@ -514,19 +553,54 @@ export function SamLocTable({
               direction="west"
               phase={view.phase}
               isTurn={view.phase === 'playing' && view.currentTurnId === seats.west.playerId}
+              pullAnimKey={
+                view.currentTrick?.ownerId === seats.west.playerId ? currentKey : undefined
+              }
             />
           )}
         </div>
 
         {/* Center of the Royal Crimson Table */}
         <div className="relative flex h-full flex-col items-center justify-center gap-2 px-2">
-          {view.lastEvent && view.phase !== 'bao_sam' && (
+          {dealStage !== 'idle' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+            >
+              {dealStage === 'shuffling' ? (
+                <div className="relative flex items-center justify-center">
+                  <MiniBlueCard className="animate-shuffle-left absolute" />
+                  <MiniBlueCard className="animate-shuffle-right absolute" />
+                  <MiniBlueCard className="relative" />
+                </div>
+              ) : (
+                <div className="relative flex items-center justify-center">
+                  <MiniBlueCard className="relative opacity-85" />
+                  {[0, 1, 2].map((wave) =>
+                    activeDealDirections.map((dir, dirIdx) => (
+                      <MiniBlueCard
+                        key={`deal-${wave}-${dir}`}
+                        className={`absolute ${DEAL_ANIM_CLASS[dir]}`}
+                        style={{ animationDelay: `${wave * 160 + dirIdx * 45}ms` }}
+                      />
+                    )),
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {view.lastEvent && view.phase !== 'bao_sam' && dealStage === 'idle' && (
             <div className="max-w-[95%] truncate rounded-full border border-amber-300/35 bg-black/40 px-3 py-0.5 text-center text-[11px] font-semibold text-amber-100 shadow sm:text-xs">
               {view.lastEvent}
             </div>
           )}
 
-          {view.phase === 'bao_sam' ? (
+          {dealStage !== 'idle' ? (
+            <span className="mt-16 rounded-full bg-black/45 px-3 py-0.5 text-[11px] font-bold text-amber-200">
+              {dealStage === 'shuffling' ? 'Đang tráo bài...' : 'Đang chia bài...'}
+            </span>
+          ) : view.phase === 'bao_sam' ? (
             <CountdownClock deadline={view.baoSamDeadline} />
           ) : view.currentTrick ? (
             <div className="relative flex items-center justify-center">
@@ -545,7 +619,7 @@ export function SamLocTable({
 
               <div
                 key={currentKey}
-                className={`relative z-10 flex flex-col items-center gap-1.5 ${DIRECTION_ANIM_CLASS[currentDirection]}`}
+                className="relative z-10 flex flex-col items-center gap-1.5"
               >
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-black/65 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 shadow sm:text-[11px]">
                   <span className="font-mono text-amber-300">
@@ -559,7 +633,14 @@ export function SamLocTable({
                 </span>
                 <div className="flex items-center justify-center -space-x-2 sm:-space-x-1">
                   {view.currentTrick.combo.cards.map((card, i) => (
-                    <div key={card.id} style={{ zIndex: i }} className="relative">
+                    <div
+                      key={`${currentKey}-${card.id}`}
+                      style={{
+                        zIndex: i,
+                        animationDelay: `${i * 45}ms`,
+                      }}
+                      className={`relative ${DIRECTION_ANIM_CLASS[currentDirection]}`}
+                    >
                       <PlayingCard card={card} size="md" />
                     </div>
                   ))}
@@ -580,6 +661,9 @@ export function SamLocTable({
               direction="east"
               phase={view.phase}
               isTurn={view.phase === 'playing' && view.currentTurnId === seats.east.playerId}
+              pullAnimKey={
+                view.currentTrick?.ownerId === seats.east.playerId ? currentKey : undefined
+              }
             />
           )}
         </div>
@@ -625,29 +709,21 @@ export function SamLocTable({
         <div className="flex items-end justify-between gap-2 px-1 pt-2 sm:px-2">
           {/* Nam (Current player) avatar cleanly at bottom-left */}
           <div className="relative hidden shrink-0 flex-col items-center pb-1 sm:flex">
-            {iAmBaoOne && (
-              <span
-                aria-hidden="true"
-                className="animate-bao-ring pointer-events-none absolute top-0 h-12 w-12 rounded-full border-[3px] border-amber-300 bg-red-500/25"
-              />
-            )}
             <div
-              className={`relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-amber-100 via-amber-400 to-amber-700 text-base font-black text-[#3a1a00] shadow-lg ${
-                iAmBaoOne
-                  ? 'ring-[3.5px] ring-red-400 shadow-[0_0_22px_rgba(239,68,68,0.9)]'
-                  : isMyTurn
-                    ? 'ring-[3.5px] ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.85)]'
-                    : 'ring-2 ring-white/80'
+              className={`relative rounded-full shadow-lg ${
+                isMyTurn
+                  ? 'ring-[3.5px] ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.85)]'
+                  : 'ring-2 ring-white/80'
               }`}
             >
-              {myInitial}
-              {iAmBaoOne && (
-                <span className="animate-bao-pop pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-amber-300 bg-gradient-to-b from-red-500 to-red-700 px-2.5 py-0.5 text-[11px] font-black tracking-wider text-white shadow-[0_0_16px_rgba(239,68,68,0.95)]">
-                  BÁO!
-                </span>
-              )}
-              {iAmSamDeclarer && !iAmBaoOne && (
-                <span className="stamp-text absolute -top-2 whitespace-nowrap text-[10px] font-black">
+              <PlayerAvatar
+                nickname={me?.nickname ?? 'Bạn'}
+                avatar={me?.avatar}
+                className="h-12 w-12 text-base"
+                emojiClassName="text-2xl"
+              />
+              {iAmSamDeclarer && (
+                <span className="stamp-text absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-black">
                   BÁO SÂM
                 </span>
               )}
@@ -670,8 +746,13 @@ export function SamLocTable({
               return (
                 <div
                   key={card.id}
-                  style={{ zIndex: index }}
+                  style={{
+                    zIndex: index,
+                    animationDelay: isDealingAnim ? `${index * 68}ms` : undefined,
+                  }}
                   className={`relative ${
+                    dealStage === 'shuffling' ? 'opacity-0' : ''
+                  } ${isDealingAnim ? 'animate-deal-hand-card' : ''} ${
                     index === 0 ? '' : '-ml-[24px] landscape:-ml-[18px] sm:-ml-[20px]'
                   }`}
                 >
@@ -685,6 +766,11 @@ export function SamLocTable({
                 </div>
               );
             })}
+            {iAmBaoOne && displayedHand.length === 1 && dealStage === 'idle' && (
+              <span className="ml-2 rounded-sm border border-amber-200 bg-red-600 px-2 py-0.5 text-[11px] font-black uppercase text-white shadow">
+                Báo
+              </span>
+            )}
           </div>
 
           {/* Balance spacer on sm+ so hand stays dead-center */}

@@ -67,53 +67,59 @@ export function HandControls({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-      <button
-        type="button"
-        onClick={onSort}
-        className="min-h-[36px] rounded-full border border-amber-200/35 bg-black/35 px-3 text-[11px] font-bold text-amber-100 backdrop-blur-sm active:scale-[0.96]"
-      >
-        Xếp
-      </button>
-
-      <button
-        type="button"
-        disabled={!isMyTurn || !canHint}
-        onClick={onHint}
-        className="min-h-[36px] rounded-full border border-amber-300/50 bg-amber-400/20 px-3 text-[11px] font-bold text-amber-100 backdrop-blur-sm active:scale-[0.96] disabled:opacity-35"
-      >
-        Gợi ý
-      </button>
-
-      <button
-        type="button"
-        disabled={!isMyTurn || !canPlay}
-        onClick={onPlay}
-        className="btn-gloss-gold min-h-[44px] min-w-[116px] rounded-full px-5 text-xs font-black uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[144px] sm:text-sm"
-      >
-        {playLabel}
-      </button>
-
-      <button
-        type="button"
-        disabled={!isMyTurn || !canPass}
-        onClick={onPass}
-        className={`min-h-[44px] min-w-[104px] rounded-full px-5 text-xs font-black uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 sm:min-w-[132px] sm:text-sm ${
-          suggestPass ? 'btn-gloss-red animate-pulse ring-2 ring-amber-300' : 'btn-gloss-blue'
-        }`}
-      >
-        {suggestPass ? 'NÊN BỎ LƯỢT' : 'BỎ LƯỢT'}
-      </button>
-
-      {selectedCount > 0 && (
+    <div className="flex w-full items-center justify-between gap-2 px-1 sm:px-3">
+      {/* Left side (left thumb): BỎ LƯỢT + Xếp */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
-          onClick={onClear}
-          className="min-h-[36px] rounded-full border border-white/25 bg-black/35 px-3 text-[11px] font-bold text-white backdrop-blur-sm active:scale-[0.96]"
+          disabled={!isMyTurn || !canPass}
+          onClick={onPass}
+          className={`min-h-[44px] min-w-[100px] rounded-full px-4 text-xs font-black uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 sm:min-w-[128px] sm:px-5 sm:text-sm ${
+            suggestPass ? 'btn-gloss-red animate-pulse ring-2 ring-amber-300' : 'btn-gloss-blue'
+          }`}
         >
-          Bỏ chọn
+          {suggestPass ? 'NÊN BỎ LƯỢT' : 'BỎ LƯỢT'}
         </button>
-      )}
+
+        <button
+          type="button"
+          onClick={onSort}
+          className="min-h-[36px] rounded-full border border-amber-200/35 bg-black/35 px-3 text-[11px] font-bold text-amber-100 backdrop-blur-sm active:scale-[0.96]"
+        >
+          Xếp
+        </button>
+      </div>
+
+      {/* Right side (right thumb): Bỏ chọn + Gợi ý + ĐÁNH BÀI */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {selectedCount > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="min-h-[36px] rounded-full border border-white/25 bg-black/35 px-3 text-[11px] font-bold text-white backdrop-blur-sm active:scale-[0.96]"
+          >
+            Bỏ chọn
+          </button>
+        )}
+
+        <button
+          type="button"
+          disabled={!isMyTurn || !canHint}
+          onClick={onHint}
+          className="min-h-[36px] rounded-full border border-amber-300/50 bg-amber-400/20 px-3 text-[11px] font-bold text-amber-100 backdrop-blur-sm active:scale-[0.96] disabled:opacity-35"
+        >
+          Gợi ý
+        </button>
+
+        <button
+          type="button"
+          disabled={!isMyTurn || !canPlay}
+          onClick={onPlay}
+          className="btn-gloss-gold min-h-[44px] min-w-[112px] rounded-full px-4 text-xs font-black uppercase tracking-wide transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[144px] sm:px-5 sm:text-sm"
+        >
+          {playLabel}
+        </button>
+      </div>
     </div>
   );
 }
